@@ -6,9 +6,9 @@ SDL2 is listed in more detail here:
 - [OpenTTD changes](patches/openttd/CHANGELOG.md)
 - [SDL2 changes](gccsdk-overlay/autobuilder/libraries/sdl/libsdl2/CHANGELOG.md)
 
-## Unreleased: 16.0-riscos1
+## 16.0-riscos1 (tag `16.0.1`)
 
-Changes since 15.3-riscos1.
+The first release of OpenTTD 16.0 for RISC OS. Changes since 15.3-riscos1.
 
 - **OpenTTD 16.0** (was 15.3), released 19 December 2026, with the RISC OS
   patches ported to it. Games saved by 14.1 and 15.3 load in 16.0; games
