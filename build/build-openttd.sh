@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unpack OpenTTD ($OPENTTD_VERSION, 15.3), apply the RISC OS patches, and build it twice:
+# Unpack OpenTTD ($OPENTTD_VERSION, 16.0), apply the RISC OS patches, and build it twice:
 # build-ro (ARMv7 + VFPv3, every RISC OS 5 ARMv7 machine) and build-fast
 # (NEON + VFPv4: Raspberry Pi 2 and later). Run build/build-deps.sh first.
 set -euo pipefail

@@ -1,8 +1,8 @@
-OpenTTD 15.3 for RISC OS
+OpenTTD 16.0 for RISC OS
 ========================
 
 OpenTTD is an open source transport simulation game based on
-Transport Tycoon Deluxe. This is a RISC OS port of OpenTTD 15.3.
+Transport Tycoon Deluxe. This is a RISC OS port of OpenTTD 16.0.
 
 RISC OS port (C) 2026 Andrew Youll. The application sprite is from the
 2005 RISC OS port by David Llewellyn-Jones.
@@ -19,7 +19,7 @@ Requirements
  * SharedUnixLibrary 1.16 or later.
  * The PThreadTicker module is included (!OpenTTD.PThrTicker) and
    loaded by !Run; a newer copy in !System is used instead if you have
-   one. It (0.04) comes from UnixLib 5.0.3.12 and makes the game's threads safe
+   one. It (0.04) comes from UnixLib 5.0.3.14 and makes the game's threads safe
    alongside other desktop tasks.
  * For sound, the SharedSound (1.07 or later, part of RISC OS 5),
    StreamManager (0.03 or later) and SharedSoundBuffer (0.07 or later)
@@ -89,13 +89,13 @@ a line in !Run to turn this off or choose a different scale.
 
 The free OpenGFX graphics are included, so you don't need the original
 Transport Tycoon files. The OpenSFX sounds come in a second archive
-(OpenTTD-15.3-riscos-OpenSFX.zip); unpack it over !OpenTTD to add them.
+(OpenTTD-16.0-riscos-OpenSFX.zip); unpack it over !OpenTTD to add them.
 
 If you have the original Transport Tycoon Deluxe files, you can copy them
 into your OpenTTD choices directory (see below) and choose them from the
 game options.
 
-The music comes in a third archive (OpenTTD-15.3-riscos-Music.zip);
+The music comes in a third archive (OpenTTD-16.0-riscos-Music.zip);
 unpack it over !OpenTTD too. It has the OpenMSX music and a General MIDI
 SoundFont (TimGM6mb) to play it with, because RISC OS has no MIDI
 synthesiser of its own. If you have !SoftMIDI (formerly !MIDISynth)
@@ -108,15 +108,29 @@ Settings, saved games, screenshots and downloaded content are kept in
 
   <Choices$Write>.OpenTTD
 
-This is the same place the OpenTTD 14.1 port used, so your settings,
-saved games and downloaded content carry over. OpenTTD 15.3 loads games
-saved by 14.1, but games saved by 15.3 can't be loaded by 14.1: keep a
-copy of any you might want to go back to. For network games, everyone
-needs the same version.
+This is the same place the earlier OpenTTD ports (14.1 and 15.3) used,
+so your settings, saved games and downloaded content carry over.
+OpenTTD 16.0 loads games saved by 14.1 and 15.3, but games saved by 16.0
+can't be loaded by the older versions: keep a copy of any you might want
+to go back to. For network games, everyone needs the same version.
 
 Messages from the game go into <Wimp$ScrapDir>.OpenTTDlog. If something
 goes wrong, it can also record how much memory the game is using every
 10 seconds: remove the | from the "Set OpenTTD$Debug" line in !Run.
+
+
+Other cores (MWC)
+-----------------
+On a Raspberry Pi 4 with MWC (MultiWorkerCores, from !Cores) loaded, the
+game uses the other processor cores: the game loop runs beside the
+drawing, and cargo distribution and saving the game (autosaves too) run
+on the other cores as well. !Cores shows them as ottd:game,
+ottd:linkgraph and ottd:savegame. Nothing needs setting up.
+
+Without MWC the game runs on one core, as before. To keep it on one core
+even with MWC loaded, remove the | from the "Set OpenTTD$MWC 0" line in
+!Run. The Run line options -v sdl:threads and -v sdl:no_threads still
+decide whether the game loop has a thread of its own.
 
 
 Two builds
@@ -147,18 +161,19 @@ Set OpenTTD$Blitter in !Run:
 
 You can also edit the Run line in !Run to change how the game starts:
 
-  -v sdl:threads   draw the screen from a separate thread (off by
-                   default on RISC OS)
+  -v sdl:threads   run the game loop on a thread of its own (the
+                   default only with MWC; see "Other cores")
+  -v sdl:no_threads  run the game loop and drawing on one thread
   -s null          turn sound off
   -m null          turn music off (instead of <OpenTTD$Music>)
 
 
 Source code
 -----------
-This build uses the unmodified OpenTTD 15.3 source from
-https://github.com/OpenTTD/OpenTTD (tag 15.3), plus the small RISC OS
+This build uses the unmodified OpenTTD 16.0 source from
+https://github.com/OpenTTD/OpenTTD (tag 16.0), plus the small RISC OS
 patch in docs.riscos-patch. It was built with the GCC 16.2 cross
-compiler (riscos-crossdev 1.14's GCC 16 toolchain), UnixLib 5.0.3.12
+compiler (riscos-crossdev 1.16's GCC 16 toolchain), UnixLib 5.0.3.14
 and SDL 2.32 (RISC OS video driver).
 
 PThreadTicker is (C) 2026 UnixLib Developers, under the revised BSD

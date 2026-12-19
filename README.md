@@ -1,6 +1,6 @@
 # OpenTTD for RISC OS
 
-A port of [OpenTTD](https://www.openttd.org/) 15.3, the open source transport
+A port of [OpenTTD](https://www.openttd.org/) 16.0, the open source transport
 simulation game based on Transport Tycoon Deluxe, to RISC OS 5.
 
 It runs full screen or in a desktop window, with sound, and includes the free
@@ -11,10 +11,10 @@ RISC OS Absolute files, so `!SharedLibs` isn't needed.
 
 Ready-to-run builds are on the [Releases](https://github.com/adyoull/riscos-openttd/releases) page:
 
-- `OpenTTD-15.3-riscos.zip`: the `!OpenTTD` application with OpenGFX.
-- `OpenTTD-15.3-riscos-OpenSFX.zip`: the OpenSFX sound effects. Unpack it over
+- `OpenTTD-16.0-riscos.zip`: the `!OpenTTD` application with OpenGFX.
+- `OpenTTD-16.0-riscos-OpenSFX.zip`: the OpenSFX sound effects. Unpack it over
   `!OpenTTD`.
-- `OpenTTD-15.3-riscos-Music.zip`: the OpenMSX music and a General MIDI
+- `OpenTTD-16.0-riscos-Music.zip`: the OpenMSX music and a General MIDI
   SoundFont to play it with. Unpack it over `!OpenTTD`.
 
 Unpack the zips on RISC OS (for example with SparkFS or !InfoZip) so the
@@ -27,8 +27,12 @@ filetypes are kept.
   or RPCEmu.
 - The `ARMEABISupport` module.
 - `SharedUnixLibrary` 1.16 or later.
-- The `PThreadTicker` module (0.04, from UnixLib 5.0.3.12). It's included in
+- The `PThreadTicker` module (0.04, from UnixLib 5.0.3.14). It's included in
   `!OpenTTD` and loaded by `!Run`.
+- Optional, on a Raspberry Pi 4: MWC (MultiWorkerCores, from `!Cores`). With
+  it loaded, the game loop, cargo distribution and saving run on the other
+  cores; without it everything runs on one core as before. `Set
+  OpenTTD$MWC 0` in `!Run` keeps the game on one core.
 - For sound: the SharedSound (1.07 or later, part of RISC OS 5),
   StreamManager (0.03 or later) and SharedSoundBuffer (0.07 or later)
   modules. `!Run` loads them
@@ -108,7 +112,7 @@ sources:
 | Path | What |
 |------|------|
 | `app/!OpenTTD` | The RISC OS application resources (`!Run`, `!Boot`, `!Help`, `!Sprites`) |
-| `patches/openttd` | The patches against OpenTTD tag `15.3` (and the older ones for `14.1`) |
+| `patches/openttd` | The patches against OpenTTD tag `16.0` (and the older ones for `15.3` and `14.1`) |
 | `gccsdk-overlay/…/libsdl2` | SDL 2.32 RISC OS driver changes (`.p` patches), a copy of riscos-mesa's `patches/sdl2` (see `SOURCE` there) |
 
 | `build/` | The build scripts, the CMake toolchain file, and `SOURCES` (every download, with its checksum) |

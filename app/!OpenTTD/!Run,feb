@@ -1,4 +1,4 @@
-| !Run for !OpenTTD - RISC OS port of OpenTTD 15.3
+| !Run for !OpenTTD - RISC OS port of OpenTTD 16.0
 | Built with GCC 16.2 (arm-riscos-gnueabihf), statically linked and
 | converted to Absolute (AIF) files, so !SharedLibs isn't needed.
 
@@ -14,7 +14,7 @@ RMEnsure SharedUnixLibrary 1.16 IfThere System:Modules.SharedULib Then RMLoad Sy
 RMEnsure SharedUnixLibrary 1.16 Error OpenTTD needs SharedUnixLibrary 1.16 or later. Install it with PackMan.
 RMEnsure ARMEABISupport 0 IfThere System:Modules.ARMEABISupport Then RMLoad System:Modules.ARMEABISupport
 RMEnsure ARMEABISupport 0 Error OpenTTD needs the ARMEABISupport module. Install it with PackMan.
-| PThreadTicker (0.04, from UnixLib 5.0.3.12) holds the code that switches
+| PThreadTicker (0.04, from UnixLib 5.0.3.14) holds the code that switches
 | the game's threads, so it never runs from the game's own memory while
 | another task is paged in. A copy in !System is used if it's there. If an
 | older one (0.01/0.02) is already loaded, the game uses its own copy
@@ -100,6 +100,14 @@ IfThere <OpenTTD$Dir>.openttd-fast Then Set OpenTTD$Binary openttd-fast
 Set OpenTTD$Blitter 32bpp-optimized
 | The standard build has no NEON blitter; fall back to the default.
 If "<OpenTTD$Binary><OpenTTD$Blitter>"="openttd32bpp-neon" Then Set OpenTTD$Blitter 32bpp-optimized
+
+| --- Other cores (MWC) -----------------------------------------------
+| With MWC (MultiWorkerCores, from !Cores) loaded on a Raspberry Pi 4,
+| the game loop, cargo distribution and saving the game run on the other
+| cores. Without MWC everything runs on one core, as before. To keep
+| everything on one core even with MWC loaded, remove the | from this line
+| (or set OpenTTD$MWC to 0 in your boot sequence).
+| Set OpenTTD$MWC 0
 
 | --- Diagnostics ---------------------------------------------------
 | To log a memory report every 10 seconds (and the video driver's

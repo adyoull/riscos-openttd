@@ -6,7 +6,7 @@
 int _debug_net_level = 3;
 int g_max_io = 7;
 void DebugPrint(const char *cat, int level, const std::string &msg) { fprintf(stderr, "[%s:%d] %s\n", cat, level, msg.c_str()); }
-std::string_view GetNetworkRevisionString() { return "15.3"; }
+std::string_view GetNetworkRevisionString() { return "16.0"; }
 struct Cb : HTTPCallback {
 	std::string body; bool done = false, failed = false; bool cancel = false;
 	void OnFailure() override { failed = true; }

@@ -25,13 +25,13 @@ riscos-crossdev publishes a container image with the toolchain installed.
 From the top of this repository:
 
 ```sh
-docker run --rm -v "$PWD":/src ghcr.io/adyoull/riscos-crossdev:1.14 \
+docker run --rm -v "$PWD":/src ghcr.io/adyoull/riscos-crossdev:1.16 \
   sh -c 'build/build-deps.sh && build/build-openttd.sh && build/package.sh'
 ```
 
 (Use the version in `.riscos-deps`. Add `--user "$(id -u):$(id -g)" -e HOME=/tmp`
 so the files it makes are yours.) This is exactly what GitHub runs (see
-"Builds on GitHub" below). It makes `dist/OpenTTD-15.3-riscos.zip`.
+"Builds on GitHub" below). It makes `dist/OpenTTD-16.0-riscos.zip`.
 
 ## On your own machine
 
@@ -40,7 +40,7 @@ isn't needed: the build fetches the GCC 16 one), then point the scripts at
 it:
 
 ```sh
-git clone -b v1.14 https://github.com/adyoull/riscos-crossdev ~/riscos/riscos-crossdev
+git clone -b v1.16 https://github.com/adyoull/riscos-crossdev ~/riscos/riscos-crossdev
 make -C ~/riscos/riscos-crossdev devkit
 export RCD_DIR=~/riscos/riscos-crossdev      # found there by default anyway
 ```
@@ -51,7 +51,7 @@ same as the image. Then, from this repository:
 
 ```sh
 build/build-deps.sh       # the libraries, into work/stage
-build/build-openttd.sh    # OpenTTD, in work/openttd-15.3/build-ro and build-fast
+build/build-openttd.sh    # OpenTTD, in work/openttd-16.0/build-ro and build-fast
 build/package.sh          # the zip, in dist/
 ```
 
@@ -79,17 +79,17 @@ driver.
 
 ### 2. OpenTTD (`build/build-openttd.sh`)
 
-- unpacks OpenTTD 15.3 (GitHub's archive of the tag) into
-  `work/openttd-15.3`, writes its `.ottdrev` (from `OTTDREV` in the
+- unpacks OpenTTD 16.0 (GitHub's archive of the tag) into
+  `work/openttd-16.0`, writes its `.ottdrev` (from `OTTDREV` in the
   patches directory) and applies the patches in
-  `patches/openttd/15.3`, in the order of its `series` file (if the patches
-  change later, remove `work/openttd-15.3` to start again from them);
+  `patches/openttd/16.0`, in the order of its `series` file (if the patches
+  change later, remove `work/openttd-16.0` to start again from them);
 - builds the host tools (`build-host`);
 - configures the cross build with `build/toolchain-riscos.cmake`;
 - builds the standard program in `build-ro` (VFPv3) and the NEON one
   (`openttd-fast`) in `build-fast`, both with `-fstack-clash-protection`,
   and with `-ffile-prefix-map` so the program records source paths as
-  `openttd-15.3/…` rather than the build machine's directories;
+  `openttd-16.0/…` rather than the build machine's directories;
 - checks both programs: riscos-crossdev's `checks/check-static.sh`, and
   `tools/check-binary.sh`, which checks that the UnixLib ticker block size
   agrees between the start-up code and the C side (640 bytes since
@@ -100,13 +100,13 @@ driver.
   instructions (`checks/check-fpu.sh`).
 
 To re-link after changing a library, run `rm build-ro/openttd` and then
-`make openttd` in `work/openttd-15.3/build-ro`.
+`make openttd` in `work/openttd-16.0/build-ro`.
 
 To decode a crash address from a backtrace in the log, use the unstripped
 binary:
 
 ```sh
-work/toolchain-gcc16/bin/arm-riscos-gnueabihf-addr2line -f -C -e work/openttd-15.3/build-ro/openttd 0x...
+work/toolchain-gcc16/bin/arm-riscos-gnueabihf-addr2line -f -C -e work/openttd-16.0/build-ro/openttd 0x...
 ```
 
 ### 3. Package (`build/package.sh`)

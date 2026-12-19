@@ -2,7 +2,7 @@
 # puts them in $DL (work/dl) and checks them. The riscos-softmidi line
 # follows .riscos-deps: ci/riscos-deps-hook.sh changes it when the pin
 # moves.
-openttd-15.3.tar.gz c8c54e3619d9ee347ac869b632500af4f6740b709a6a3a7cff508ca7d5cb6fb7 https://codeload.github.com/OpenTTD/OpenTTD/tar.gz/refs/tags/15.3
+openttd-16.0.tar.gz 99f0832d6f748a9e3cb1a47b0dbfc5f643e37bf50e5fa74316c88d4cad305f0b https://codeload.github.com/OpenTTD/OpenTTD/tar.gz/refs/tags/16.0
 SDL-release-2.32.10.tar.gz 03f9d7c191a837525c9cda6406af2f2e48be02b5e7eb03d949cc9f1e9ca41c8b https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-2.32.10
 xz-5.4.5.tar.xz da9dec6c12cf2ecf269c31ab65b5de18e8e52b96f35d5bcd08c12b43e6878803 https://github.com/tukaani-project/xz/releases/download/v5.4.5/xz-5.4.5.tar.xz
 lzo2_2.10.orig.tar.gz c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072 https://archive.ubuntu.com/ubuntu/pool/main/l/lzo2/lzo2_2.10.orig.tar.gz

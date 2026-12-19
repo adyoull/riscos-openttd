@@ -6,6 +6,20 @@ SDL2 is listed in more detail here:
 - [OpenTTD changes](patches/openttd/CHANGELOG.md)
 - [SDL2 changes](gccsdk-overlay/autobuilder/libraries/sdl/libsdl2/CHANGELOG.md)
 
+## Unreleased: 16.0-riscos1
+
+Changes since 15.3-riscos1.
+
+- **OpenTTD 16.0** (was 15.3), released 19 December 2026, with the RISC OS
+  patches ported to it. Games saved by 14.1 and 15.3 load in 16.0; games
+  saved by 16.0 don't load in the older versions.
+- **Other cores (MWC):** on a Raspberry Pi 4 with MWC (MultiWorkerCores)
+  loaded, the game loop runs on another core beside the drawing, and so do
+  cargo distribution and saving. Without MWC it runs on one core as before;
+  `Set OpenTTD$MWC 0` in `!Run` keeps it there even with MWC loaded.
+- Built with riscos-crossdev **1.16** (UnixLib 5.0.3.14) and its GCC 16
+  toolchain.
+
 ## 15.3-riscos1 (tag `15.3.1`)
 
 The first release of OpenTTD 15.3 for RISC OS. Changes since 14.1-riscos8.

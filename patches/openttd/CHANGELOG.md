@@ -1,8 +1,28 @@
 # OpenTTD changes for RISC OS
 
-Changes made by the patches in `15.3/` to OpenTTD 15.3 (and before that in
-`14.1/` to OpenTTD 14.1), newest first.
+Changes made by the patches in `16.0/` to OpenTTD 16.0 (and before that in
+`15.3/` and `14.1/`), newest first.
 See [PORTING-NOTES](../../docs/PORTING-NOTES.md) for more detail.
+
+## 2026-12-19: OpenTTD 16.0 (`16.0/`)
+
+The 15.3 patches, ported to OpenTTD 16.0. Each still does what its
+description says; what changed:
+
+- All: OpenTTD 16's `Debug(Facility, Severity, ...)` (old level n is
+  `Severity` n).
+- `04-riscos-paths.patch`: `Searchpath::BinaryDir`/`InstallationDir`.
+- `08-textfile-probing.patch`: `TextfileType` and `EnumIndexArray`.
+- `09-sdl2-video.patch`: `IsVisibleSeverity` for the memory report,
+  `WindowClass::GameOptions`; the game loop gets its own thread by default
+  when MWC is loaded (patch 18).
+- `11-midisynth-music.patch`: `Driver::Type::Music`.
+- `14-https-acornssl.patch`: includes `network_game_info.h`.
+- `15-riscos-error-report.patch`: `std::_Exit`.
+- New `18-mwc-threads.patch`: with MWC (MultiWorkerCores) loaded, the game
+  loop, cargo distribution and saving run on the Pi's other cores.
+  Without MWC, or with `OpenTTD$MWC` set to 0, everything runs on core 0
+  as before. Threads are named for `!Cores`.
 
 ## 2026-11-26: OpenTTD 15.3 (`15.3/`)
 

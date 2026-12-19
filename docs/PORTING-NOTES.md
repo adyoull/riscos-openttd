@@ -1,18 +1,19 @@
 # Porting notes
 
-## OpenTTD patches (`patches/openttd/15.3/`)
+## OpenTTD patches (`patches/openttd/16.0/`)
 
 The changes to OpenTTD are a series of small patches, one per change, applied
 in the order listed in `series`. Each one starts with a few lines saying what
 it does and why. Each patch also applies on its own (only `src/stdafx.h` is
 changed by two, 03 and 04, in different places). `build/package.sh` joins
-them into one `openttd-15.3-riscos.patch` for the release page and the app's
+them into one `openttd-16.0-riscos.patch` for the release page and the app's
 `docs`. `OTTDREV` there gives the version, date and commit of the OpenTTD tag,
 for the `.ottdrev` file `build/build-openttd.sh` writes (GitHub's archive of
 a tag has none, and the game would call itself "norev0000").
 
-The 14.1 patches (`patches/openttd/14.1/`) are kept for reference: releases
-up to 14.1-riscos8 were built with them, with GCC 10.2.
+The older patches are kept for reference: `patches/openttd/15.3/` (release
+15.3-riscos1) and `patches/openttd/14.1/` (releases up to 14.1-riscos8,
+built with GCC 10.2).
 
 | Patch | File | Change |
 |-------|------|--------|
@@ -34,6 +35,7 @@ up to 14.1-riscos8 were built with them, with GCC 10.2.
 | 15 | `src/os/unix/crashlog_unix.cpp` | Crashes write the RISC OS error (for an abort, where it happened) and UnixLib's backtrace of every thread to `OpenTTDlog` |
 | 16 | `src/saveload/map_sl.cpp` | A map too big for the free memory fails to load with a message instead of stopping the game (the tile arrays are tried first) |
 | 17 | `src/3rdparty/fmt/format.h` | fmt's 201-byte `digits2()` table is `alignas(4)` instead of `alignas(2)`, so riscos-crossdev's data-alignment check passes (GCC 16 keeps the `alignas(2)`; GCC 10 raised it to 4) |
+| 18 | `src/thread.h`, `src/os/unix/unix.cpp`, `src/video/sdl2_v.cpp` | With MWC loaded, the game loop (`ottd:game`), cargo distribution (`ottd:linkgraph`) and saving (`ottd:savegame`) run on the Pi's other cores; the SDL driver gives the game loop its own thread by default only then. See "Other cores (MWC)" below |
 
 ### Moving to a newer OpenTTD
 
@@ -54,6 +56,23 @@ A quicker way for many conflicts: apply the old patches as commits on the
 old tag in a git clone of OpenTTD, `git cherry-pick` them one by one onto
 the new tag (git's three-way merge places most hunks itself), fix what's
 left, and write each commit back out below its description.
+
+### From 15.3 to 16.0 (2026-12-19)
+
+- **Toolchain:** riscos-crossdev 1.16 (UnixLib 5.0.3.14, which has the MWC
+  thread calls) and its GCC 16 toolchain.
+- **Debug output:** OpenTTD 16 replaced `Debug(category, level, ...)` with
+  `Debug(Facility::X, Severity::Y, ...)`. Old level n is `Severity` n
+  (0 Critical, 1 Error, 2 Warning, 3 Notice, 4 Info, 5 Debug1...), so
+  `-d driver=1` still shows the memory report. `_debug_driver_level` checks
+  became `IsVisibleSeverity(Facility::Driver, ...)`.
+- **Renamed enums:** `Searchpath::BinaryDir`/`InstallationDir` (04),
+  `Subdirectory::None` and `TextfileType` with `EnumIndexArray` (08),
+  `Driver::Type::Music` (11), `WindowClass::GameOptions` (09).
+- **Moved:** `GetNetworkRevisionString()` is now in
+  `network/core/network_game_info.h` (14); the crash log uses
+  `std::_Exit` (15).
+- **New:** patch 18 (MWC).
 
 ### From 14.1 to 15.3 (2026-11-26)
 
@@ -78,6 +97,36 @@ left, and write each commit back out below its description.
 - **Upstream already does:** 13's "use the buffered bytes first" in
   `RandomAccessFile::ReadBlock`; only the bigger buffer, the seek inside it
   and the desktop polling are still ours.
+
+## Other cores (MWC)
+
+MWC (MultiWorkerCores, riscos-mwc) runs threads on the other cores of a
+Raspberry Pi 4. UnixLib 5.0.3.14 creates a thread there when asked
+(`pthread_attr_setmwc_np`, or `pthread_mwc_default_np(1)` for the threads
+created after it), and sends any SWI such a thread makes back to core 0.
+
+Patch 18 asks for three threads, the ones that compute rather than call
+the OS: `ottd:game` (the game loop, when the SDL driver runs it on its
+own thread), `ottd:linkgraph` (cargo distribution) and `ottd:savegame`
+(compressing and writing saves). `StartNewThread` turns UnixLib's default
+on just while it creates one of these, under its own start-up lock, and
+back off after. Network, music and SDL's threads stay on core 0.
+
+It still runs single-core, as MWC programs must:
+
+- UnixLib's MWC calls are weak references, so the patch still builds
+  against an older UnixLib (without them it never asks), and the MWC
+  module isn't required (`!Run` has no `RMEnsure MWC`).
+- It's only asked when `MWC$Level` is set (MWC is loaded) and
+  `OpenTTD$MWC` isn't `0`. If UnixLib refuses, the thread starts on
+  core 0.
+- Without MWC the game loop stays on the main thread by default, as in
+  15.3: on one core a separate game thread only adds thread switches.
+  `-v sdl:threads` and `-v sdl:no_threads` override this either way.
+
+The game loop and drawing share `game_state_mutex`, as on other systems
+that run OpenTTD's game thread. Threads are named with
+`pthread_setname_np`, so `!Cores` and `*MWCInfo` show them.
 
 ## SDL 2 RISC OS driver (`gccsdk-overlay/…/libsdl2`)
 
@@ -173,8 +222,8 @@ full screen only.
 ## UnixLib
 
 UnixLib changes are made in the separate riscos-unixlib repository, and
-riscos-crossdev's toolchain is built with its releases (UnixLib 5.0.3.12 in
-riscos-crossdev 1.14). Up to 14.1-riscos7 this repository kept a copy of
+riscos-crossdev's toolchain is built with its releases (UnixLib 5.0.3.14 in
+riscos-crossdev 1.16). Up to 14.1-riscos7 this repository kept a copy of
 the change set in `patches/unixlib`. The changes OpenTTD needed first:
 
 - `wchar/wmissing.c`, `wchar/wctype.c`: implementations of the wide-character

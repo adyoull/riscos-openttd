@@ -1,0 +1,156 @@
+Threads on other cores with MWC (MultiWorkerCores).
+
+When MWC is loaded (MWC$Level is set) and UnixLib can use it, the threads
+that only compute run on the Pi's other cores:
+- "ottd:linkgraph": the cargo distribution jobs;
+- "ottd:savegame": compressing and writing saved games and autosaves;
+- "ottd:game": the game loop. The SDL driver now runs the game loop on its
+  own thread by default when MWC is there, so it runs beside the drawing.
+  Without MWC it stays off by default, as before, since on core 0 alone it
+  only adds thread switches. -v sdl:threads / sdl:no_threads still decide.
+The other threads (network, SDL's sound) stay on core 0: they mostly make
+SWIs, which a thread on another core sends back to core 0.
+
+StartNewThread asks UnixLib (pthread_mwc_default_np) for those threads
+only while it creates them, under its own start-up lock. UnixLib's calls
+are weak references, so an older UnixLib still links, and without MWC
+(or with OpenTTD$MWC set to 0) every thread runs on core 0 as before.
+Threads are also named on RISC OS, so !Cores and *MWCInfo show them.
+
+For OpenTTD 16.0. See docs/PORTING-NOTES.md in riscos-openttd.
+
+diff --git a/src/os/unix/unix.cpp b/src/os/unix/unix.cpp
+index aced77d..e82ce1e 100644
+--- a/src/os/unix/unix.cpp
++++ b/src/os/unix/unix.cpp
+@@ -57,6 +57,57 @@
+ 
+ #include "../../safeguards.h"
+ 
++#if defined(__riscos__)
++/* UnixLib 5.0.3.13 and later. Weak, so the program also links, and then
++ * keeps every thread on core 0, with an older UnixLib. */
++extern "C" int pthread_mwc_default_np(int on) __attribute__((weak));
++
++/**
++ * RISC OS: should threads that can use another core ask for one?
++ * Only when MWC (MultiWorkerCores) is loaded, UnixLib can use it, and
++ * OpenTTD$MWC isn't 0. MWC sets MWC$Level while it's loaded (0.47 and
++ * later). Without MWC every thread runs on core 0, as before.
++ * @return true if they should.
++ */
++bool RiscOsMwcWanted()
++{
++	if (pthread_mwc_default_np == nullptr) return false;
++	const char *off = getenv("OpenTTD$MWC");
++	if (off != nullptr && std::string_view(off) == "0") return false;
++	const char *level = getenv("MWC$Level");
++	return level != nullptr && *level != '\0';
++}
++
++/**
++ * RISC OS: called by StartNewThread before it creates a thread. The
++ * threads that only compute go to another core under MWC:
++ * - "ottd:linkgraph": the cargo distribution jobs;
++ * - "ottd:savegame": compressing and writing a saved game (autosaves too);
++ * - "ottd:game": the game loop, when the video driver runs it on its own
++ *   thread (the default when MWC is there; see VideoDriver_SDL_Base::Start).
++ * The others stay on core 0: they mostly make SWIs (the network ones, and
++ * SDL's sound thread, which isn't started here), and on another core each
++ * SWI is sent back to core 0.
++ * @param name The thread's name.
++ * @return true if UnixLib's default was set to send the thread out; then
++ *         RiscOsMwcThreadStarted must be called once it's created.
++ */
++bool RiscOsMwcThreadStart(std::string_view name)
++{
++	if (name != "ottd:linkgraph" && name != "ottd:savegame" && name != "ottd:game") return false;
++	if (!RiscOsMwcWanted()) return false;
++	if (pthread_mwc_default_np(1) != 0) return false; // MWC said no: core 0
++	Debug(Facility::Driver, Severity::Error, "MWC: thread '{}' runs on another core", name);
++	return true;
++}
++
++/** RISC OS: threads created from now on stay on core 0 again. */
++void RiscOsMwcThreadStarted()
++{
++	pthread_mwc_default_np(0);
++}
++#endif
++
+ bool FiosIsRoot(const std::string &path)
+ {
+ 	return path == PATHSEP;
+@@ -244,9 +295,10 @@ void OSOpenBrowser(const std::string &url)
+ 
+ void SetCurrentThreadName([[maybe_unused]] const std::string &thread_name)
+ {
+-#if defined(__GLIBC__)
++#if defined(__GLIBC__) || defined(__riscos__)
++	/* On RISC OS (UnixLib) the name also shows in MWC's !Cores and *MWCInfo. */
+ 	pthread_setname_np(pthread_self(), thread_name.c_str());
+-#endif /* defined(__GLIBC__) */
++#endif /* defined(__GLIBC__) || defined(__riscos__) */
+ #if defined(__APPLE__)
+ 	MacOSSetThreadName(thread_name);
+ #endif /* defined(__APPLE__) */
+diff --git a/src/thread.h b/src/thread.h
+index 626cb2e..f603fb9 100644
+--- a/src/thread.h
++++ b/src/thread.h
+@@ -32,6 +32,11 @@ inline void CSleep(int milliseconds)
+  */
+ void SetCurrentThreadName(const std::string &name);
+ 
++#if defined(__riscos__)
++bool RiscOsMwcThreadStart(std::string_view name);
++void RiscOsMwcThreadStarted();
++bool RiscOsMwcWanted();
++#endif
+ 
+ /**
+  * Start a new thread.
+@@ -50,6 +55,18 @@ inline bool StartNewThread(std::thread *thr, std::string_view name, TFn&& _Fx, T
+ 		static std::mutex thread_startup_mutex;
+ 		std::lock_guard<std::mutex> lock(thread_startup_mutex);
+ 
++#if defined(__riscos__)
++		/* RISC OS with MWC: some threads run on another core (see
++		 * RiscOsMwcThreadStart). The choice is UnixLib's program-wide
++		 * default while the thread is created; it's put back once the
++		 * thread exists, or if creating it fails. thread_startup_mutex
++		 * keeps two threads from being started at once. */
++		struct RiscOsMwcPlacement {
++			bool sent;
++			~RiscOsMwcPlacement() { if (this->sent) RiscOsMwcThreadStarted(); }
++		} riscos_mwc{RiscOsMwcThreadStart(name)};
++#endif
++
+ 		std::thread t([] (std::string name, TFn&& F, TArgs&&... A) {
+ 				/* Delay starting the thread till the main thread is finished
+ 				 * with the administration. This prevent race-conditions on
+diff --git a/src/video/sdl2_v.cpp b/src/video/sdl2_v.cpp
+index 4488b4b..dc35171 100644
+--- a/src/video/sdl2_v.cpp
++++ b/src/video/sdl2_v.cpp
+@@ -792,8 +792,18 @@ std::optional<std::string_view> VideoDriver_SDL_Base::Start(const StringList &pa
+ 	this->is_game_threaded = false;
+ #else
+ #if defined(__riscos__)
+-	/* Default to single-threaded drawing on RISC OS; opt in with -v sdl:threads. */
+-	this->is_game_threaded = GetDriverParamBool(param, "threads");
++	/* RISC OS: on core 0 alone a separate game-loop thread only adds thread
++	 * switches, so it's off unless asked for (-v sdl:threads). With MWC
++	 * the game loop runs on another core beside the drawing (see
++	 * RiscOsMwcThreadStart), so it's on unless turned off
++	 * (-v sdl:no_threads, or OpenTTD$MWC 0). */
++	if (GetDriverParamBool(param, "threads")) {
++		this->is_game_threaded = true;
++	} else if (GetDriverParamBool(param, "no_threads") || GetDriverParamBool(param, "no_thread")) {
++		this->is_game_threaded = false;
++	} else {
++		this->is_game_threaded = RiscOsMwcWanted();
++	}
+ #else
+ 	this->is_game_threaded = !GetDriverParamBool(param, "no_threads") && !GetDriverParamBool(param, "no_thread");
+ #endif
