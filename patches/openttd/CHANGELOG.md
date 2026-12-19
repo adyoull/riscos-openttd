@@ -17,6 +17,11 @@ description says; what changed:
   `WindowClass::GameOptions`; the game loop gets its own thread by default
   when MWC is loaded (patch 18).
 - `11-midisynth-music.patch`: `Driver::Type::Music`.
+- `13-file-read-speed.patch`: `ReadBlock` empties the buffer before reading
+  the rest from the file, as the 14.1 patch did. The 15.3 port dropped
+  that, so a later seek back inside the old buffer could read stale bytes
+  (OpenGFX+ Airports 0.4.2: "Unexpected sprite (sprite 701)"). Checked over
+  2,000,000 random reads, seeks and skips on that NewGRF.
 - `14-https-acornssl.patch`: includes `network_game_info.h`.
 - `15-riscos-error-report.patch`: `std::_Exit`.
 - New `18-mwc-threads.patch`: with MWC (MultiWorkerCores) loaded, the game

@@ -6,8 +6,11 @@ away the 512-byte buffer and seek again. On a desktop PC that was about
 32,500 seeks and 11,000 reads at startup.
 - RandomAccessFile: 32 KB buffer; SeekTo stays inside the buffer when it
   can, and doesn't seek when the file is already there; ReadBlock uses the
-  buffered bytes first. Results are identical (checked over 800,000 random
-  operations against the original code). On the PC the startup counts drop
+  buffered bytes first, then empties the buffer before reading the rest
+  straight from the file (15.3-riscos1 didn't, so a later seek back could
+  land in stale bytes: OpenGFX+ Airports stopped with "Unexpected sprite").
+  Results are identical to plain reads (checked over 2,000,000 random reads,
+  seeks and skips on a NewGRF). On the PC the startup counts drop
   to about 1,400 seeks and 6,200 reads.
 - The MD5 check of the base set files, and of every NewGRF when they're
   scanned at start-up, reads 32 KB at a time instead of 1 KB.
@@ -77,7 +80,7 @@ index 98997eb..7b8c54e 100644
  	checksum.Finish(config.ident.md5sum);
  
 diff --git a/src/random_access_file.cpp b/src/random_access_file.cpp
-index 9000c06..a7a7553 100644
+index 9000c06..9a6506c 100644
 --- a/src/random_access_file.cpp
 +++ b/src/random_access_file.cpp
 @@ -42,6 +42,11 @@ RandomAccessFile::RandomAccessFile(std::string_view filename, Subdirectory subdi
@@ -134,12 +137,14 @@ index 9000c06..a7a7553 100644
  		this->buffer = this->buffer_start;
  		size_t size = fread(this->buffer, 1, RandomAccessFile::BUFFER_SIZE, *this->file_handle);
  		this->pos += size;
-@@ -153,6 +179,9 @@ void RandomAccessFile::ReadBlock(void *ptr, size_t size)
+@@ -153,6 +179,11 @@ void RandomAccessFile::ReadBlock(void *ptr, size_t size)
  		ptr = static_cast<char *>(ptr) + to_copy;
  	}
  
 +#if defined(__riscos__)
 +	RiscOsKeepDesktopAlive();
++	/* The buffer no longer ends where the file is, so SeekTo mustn't use it. */
++	this->buffer = this->buffer_end = this->buffer_start;
 +#endif
  	this->pos += fread(ptr, 1, size, *this->file_handle);
  }

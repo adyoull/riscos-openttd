@@ -19,6 +19,10 @@ Changes since 15.3-riscos1.
   `Set OpenTTD$MWC 0` in `!Run` keeps it there even with MWC loaded.
 - Built with riscos-crossdev **1.16** (UnixLib 5.0.3.14) and its GCC 16
   toolchain.
+- **Fixed:** some NewGRFs stopped with "Unexpected sprite" (OpenGFX+
+  Airports 0.4.2, needed by the "Yet Another UK Map 4096x4096" scenario).
+  The faster file reading added for 15.3 could read stale bytes after a
+  seek back. 15.3-riscos1 has the same bug.
 
 ## 15.3-riscos1 (tag `15.3.1`)
 
